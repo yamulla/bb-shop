@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BB-Shop | Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --surface: #171717;
+      --surface-2: #1f1f1f;
+      --text: #f5f5f5;
+      --muted: #b8b8b8;
+      --accent: #ff7a00;
+      --accent-hover: #ff8c1f;
+      --accent-dark: #d86000;
+      --border: #2a2a2a;
+      --success: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, #1a1a1a 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 16px 28px;
+    }
+
+    .hero {
+      background: linear-gradient(145deg, #222 0%, #121212 55%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 122, 0, 0.15);
+      border: 1px solid rgba(255, 122, 0, 0.35);
+      color: #ffad66;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: linear-gradient(170deg, var(--surface) 0%, var(--surface-2) 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 122, 0, 0.55);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .card-desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      min-height: 38px;
+    }
+
+    .price {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffb370;
+    }
+
+    .order-btn {
+      appearance: none;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #140a00;
+      background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dark) 100%);
+      transition: filter 0.16s ease, transform 0.1s ease;
+    }
+
+    .order-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .order-btn:active {
+      transform: scale(0.985);
+    }
+
+    .status {
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      background: #121212;
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .status.success {
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #9be8b8;
+      background: rgba(34, 197, 94, 0.1);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <span class="badge">Telegram Mini App</span>
+      <h1>BB-Shop • г. Октябрьский</h1>
+      <p class="subtitle">Спортивное питание и аксессуары с быстрым оформлением заказа в Telegram.</p>
+    </section>
+
+    <section class="grid" id="productGrid"></section>
+    <div class="status" id="status">Выберите товар и нажмите "Заказать".</div>
+  </main>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const products = [
+      { id: "protein", name: "Протеин", desc: "Сывороточный белок для набора и восстановления", price: 2190 },
+      { id: "creatine", name: "Креатин", desc: "Моногидрат для силы и выносливости", price: 1290 },
+      { id: "vitamins", name: "Витамины", desc: "Комплекс витаминов и минералов на каждый день", price: 990 },
+      { id: "accessories", name: "Аксессуары", desc: "Шейкеры, перчатки, резинки и другое", price: 790 }
+    ];
+
+    const grid = document.getElementById("productGrid");
+    const status = document.getElementById("status");
+
+    function formatPrice(value) {
+      return new Intl.NumberFormat("ru-RU").format(value) + " ₽";
+    }
+
+    function setStatus(text, isSuccess = false) {
+      status.textContent = text;
+      status.classList.toggle("success", isSuccess);
+    }
+
+    function orderProduct(product) {
+      const payload = {
+        type: "order_request",
+        shop: "BB-Shop Октябрьский",
+        productId: product.id,
+        productName: product.name,
+        price: product.price,
+        currency: "RUB",
+        user: tg.initDataUnsafe?.user || null,
+        timestamp: Date.now()
+      };
+
+      tg.sendData(JSON.stringify(payload));
+      setStatus("Заказ отправлен: " + product.name + ". Ожидайте подтверждение менеджера.", true);
+      tg.HapticFeedback.notificationOccurred("success");
+    }
+
+    function renderProducts() {
+      grid.innerHTML = "";
+      products.forEach((product) => {
+        const card = document.createElement("article");
+        card.className = "card";
+        card.innerHTML = `
+          <h2 class="card-title">${product.name}</h2>
+          <p class="card-desc">${product.desc}</p>
+          <div class="price">${formatPrice(product.price)}</div>
+          <button class="order-btn" type="button">Заказать</button>
+        `;
+
+        const button = card.querySelector(".order-btn");
+        button.addEventListener("click", () => orderProduct(product));
+        grid.appendChild(card);
+      });
+    }
+
+    renderProducts();
+  </script>
+</body>
+</html>
